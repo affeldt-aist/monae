@@ -11,6 +11,8 @@ From Stdlib Require ProofIrrelevance.
 (* ```                                                                        *)
 (*     up_idfun, up_comp == universe-polymorphic equivalents of               *)
 (*                          ssrfun.idfun and ssrfun.comp                      *)
+(*           seqcomp f g == g \o f (universe polymorphic)                     *)
+(*          revapply x f == f x (universe polymorphic)                        *)
 (*                foldr1 == right-recursive application of a binary operation *)
 (*                          on a list                                         *)
 (*       curry3/uncurry3 == currying for triples                              *)
@@ -52,8 +54,19 @@ Arguments up_idfun {T} x /.
 
 Polymorphic Definition up_comp (A B C : Type) (f : B -> A) (g : C -> B) :=
   fun x => f (g x).
-Arguments up_comp {A B C} : simpl never.
+Arguments up_comp {A B C} _ & _.
+Arguments up_comp : simpl never.
 Notation "f1 \o f2" := (up_comp f1 f2) : function_scope.
+
+(* an equivalent of ssrfun.catcomp *)
+Polymorphic Definition seqcomp (A B C : Type) (g : C -> B) := (@up_comp A B C)^~ g.
+Arguments seqcomp {A B C} g _ _ /.
+
+(*Polymorphic Definition revapply (T : Type) (U : T -> Type) (x : T) :=
+  @^~ x : forall f : forall x : T, U x, U x.*)
+Polymorphic Definition revapply (T : Type) (U : Type) (x : T) :=
+  @^~ x : (T -> U) -> U.
+Arguments revapply {T U} x _ /.
 
 Section comp_lemmas.
 

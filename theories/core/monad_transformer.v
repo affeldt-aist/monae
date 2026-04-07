@@ -645,7 +645,7 @@ Definition psi' (n : E ~~> M) : E \o M ~~> M := fun X => Join \o n (M X).
 Lemma natural_psi' (n : E ~> M) : naturality (E \o M) M (psi' n).
 Proof.
 move=> A B h; rewrite /psi'.
-rewrite -/(Join \o n (M A)) [LHS]up_compA natural.
+rewrite -/(Join \o n (M A)) [LHS]up_compA (natural join).
 by rewrite -up_compA (natural n).
 Qed.
 
