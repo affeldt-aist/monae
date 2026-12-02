@@ -4,6 +4,21 @@ From mathcomp Require Import finmap.
 From mathcomp Require boolp.
 Require Import preamble hierarchy.
 
+(**md**************************************************************************)
+(* # Applicative functor example                                              *)
+(*                                                                            *)
+(* This file provides several corner examples of applicative functors.        *)
+(* 1. Functions and n.-tuples can be equipped with an applicative structure.  *)
+(*    And then use diagonal map to be a monad.                                *)
+(* 2. Const and Validation applicative functors cannot be monads in general.  *)
+(*    More specifically, we proved,                                           *)
+(*    - Const T is a monad only if T has exact one element.                   *)
+(*    - Validation T op is a monad only if op x y = x.                        *)
+(*      in this case Validation T op is just Either T.                        *)
+(*                                                                            *)
+(******************************************************************************)
+
+
 Import Monoid.Theory.
 
 Set Implicit Arguments.
@@ -32,6 +47,7 @@ Let afhomomorphism : ApplicativeLaws.homomorphism pure apply.
 Proof. by []. Qed.
 Let afinterchange : ApplicativeLaws.interchange pure apply.
 Proof. by []. Qed.
+
 HB.instance Definition _ :=
   isApplicative.Build Func
     afidentity afcomposition afhomomorphism afinterchange.
@@ -470,7 +486,6 @@ Let apply_fail x y : apply (Fail op (unit -> unit) x) (Fail op unit y) = Fail op
 Proof.
 by [].
 Qed.
-
 
 Lemma necessarity x y : op x y = x.
 Proof.

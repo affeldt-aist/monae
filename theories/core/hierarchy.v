@@ -473,6 +473,14 @@ Let afcomposition2 A B C u v w : apply u (apply v w) = _ :=
 Definition applicativeE := (afcomposition1,afcomposition2,@afinterchange F).
 End applicative_properties.
 
+(* The idea behind this tactic is to treat an applicative expression 
+   as a (weak?) normalizing rewrite system, with the following rules:
+    - pure u <*> pure v ==> pure (u v)
+    - u <*> (v <*> w)   ==> pure comp <*> u <*> v <*> w
+    - u <*> pure v      ==> pure (_ v) <*> u
+   The normal form is h <*> u1 <*> ... <*> un,
+   where each u is a term with no pure and <*> in it.
+*)
 Ltac simpl_applicative := do! rewrite /= ?up_compE ?afhomomorphism 1?applicativeE.
 
 Section applicative_composition.
