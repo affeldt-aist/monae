@@ -37,7 +37,7 @@ license:
   file: LICENSE
 
 supported_coq_versions:
-  text: Rocq 9.1, 9.2
+  text: Rocq 9.1--9.3
   opam: '{ >= "9.1" & < "9.4~" }'
 
 tested_rocq_opam_versions:
@@ -56,12 +56,12 @@ dependencies:
     Rocq prover
 - opam:
     name: rocq-mathcomp-analysis
-    version: '{ >= "1.19.0" }'
+    version: '{ >= "1.20.0" }'
   description: |-
     [MathComp analysis](https://github.com/math-comp/analysis)
 - opam:
     name: rocq-infotheo
-    version: '{ >= "0.9.9" }'
+    version: '{ >= "0.9.10" }'
   description: |-
     [Infotheo](https://github.com/affeldt-aist/infotheo)
 - opam:
