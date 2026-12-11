@@ -86,9 +86,14 @@ Unset Printing Implicit Defensive.
 Local Open Scope proba_scope.
 Local Open Scope category_scope.
 
-Local Notation "[ 'hompack' f , prf ]" :=
-  (Hom.Pack (Hom.Class (isHom.Axioms_ _ _  f prf)))
-  (at level 0, format "[ 'hompack'  f ,  prf ]", only printing) : category_scope.
+Local Notation "[ 'hompack' f : dom '->' codom 'by' prf ]" :=
+  (Hom.Pack (Hom.Class (isHom.Axioms_ dom codom f prf)))
+  (at level 0, f at level 99, dom at level 98,
+    format "[ 'hompack'  f  :  dom  '->'  codom  'by'  prf ]") : category_scope.
+
+Local Notation "[ 'hompack' f ]" :=
+  (Hom.Pack (Hom.Class (isHom.Axioms_ _ _ f _)))
+  (at level 0, format "[ 'hompack'  f ]", only printing) : category_scope.
 
 Section choiceType_as_a_category.
 
@@ -98,7 +103,7 @@ HB.instance Definition _ :=
 
 Definition hom_choiceType
            (a b : choiceType) (f : a -> b) : {hom a -> b} :=
-  Hom.Pack (Hom.Class (isHom.Axioms_ a b f I)).
+  [hompack f : a -> b by I].
 
 End choiceType_as_a_category.
 Notation CC := (choiceType : category) (only parsing).
@@ -137,7 +142,7 @@ Section forget_choiceType_functor.
 Let m : CC -> CT := up_idfun.
 
 Let h (a b : CC) (f : {hom a -> b}) : {hom[CT] m a -> m b} :=
-  Hom.Pack (Hom.Class (isHom.Axioms_ (a : CT) (b : _) (FId # f) I)).
+  [hompack FId # f : m a -> m b by I].
 
 Lemma h_id : FunctorLaws.id h. Proof. by move=> *; apply hom_ext. Qed.
 
@@ -157,8 +162,8 @@ Section epsC_etaC.
 Local Notation FC := free_choiceType.
 Local Notation UC := forget_choiceType.
 
-Let epsC' : FC \o UC ~~> FId := fun A : CC => Hom.Pack (Hom.Class
-  (isHom.Axioms_ ((FC \o UC) A) (FId A) up_idfun I)).
+Let epsC' : FC \o UC ~~> FId :=
+  fun A : CC => [ hompack up_idfun : (FC \o UC) A -> FId A by I].
 
 Lemma epsC'_natural : naturality _ _ epsC'. Proof. by []. Qed.
 
@@ -170,7 +175,7 @@ Lemma epsCE (T : choiceType) : epsC T = up_idfun :> (_ -> _).
 Proof. by rewrite /epsC; unlock. Qed.
 
 Let etaC' : FId ~~> UC \o FC :=
-      fun (_ : CT) => Hom.Pack (Hom.Class (isHom.Axioms_ (FId _) ((UC \o FC) _) up_idfun I)).
+  fun (a : CT) => [hompack up_idfun : FId a -> (UC \o FC) a by I].
 
 Lemma etaC'_natural : naturality _ _ etaC'.
 Proof. by []. Qed.
@@ -229,8 +234,7 @@ Let acto (a : CC) : CV R := R.-dist a.
 
 Definition free_convType_mor (A B : CC) (f : {hom A -> B})
     : {hom acto A -> acto B} :=
-  Hom.Pack (Hom.Class (isHom.Axioms_ (acto A) (acto B)
-                                     (fsdistmap f) (fsdistmap_affine f))).
+  [hompack fsdistmap f : acto A -> acto B by fsdistmap_affine f].
 
 Lemma mem_finsupp_free_convType_mor (A B : CC) (f : A -> B)
     (d : R.-dist A) (x : finsupp d) :
@@ -276,7 +280,7 @@ Variable R : realType.
 Let m1 : CV R -> CC := up_idfun.
 
 Let h1 := fun (a b : CV R) (f : {hom[CV R] a -> b}) =>
-  Hom.Pack (Hom.Class (isHom.Axioms_ (m1 a) (m1 b) f I)).
+  [hompack f : m1 a -> m1 b by I].
 
 Let h1_id : FunctorLaws.id h1. Proof. by move=> *; apply hom_ext. Qed.
 
@@ -305,8 +309,7 @@ Local Notation F0 := (free_convType R).
 Local Notation U0 := (forget_convType R).
 
 Let eps0' : F0 \o U0 ~~> FId := fun a =>
-  Hom.Pack (Hom.Class (isHom.Axioms_ ((F0 \o U0) a) (FId a)
-    (@Convn_of_fsdist _ a) (@Convn_of_fsdist_affine _ (FId a)))).
+  [hompack @Convn_of_fsdist _ a : (F0 \o U0) a -> FId a by @Convn_of_fsdist_affine _ (FId a)].
 
 Let eps0'_natural : naturality _ _ eps0'.
 Proof.
@@ -321,7 +324,7 @@ Lemma eps0E (C : convType R) : eps0 C = @Convn_of_fsdist _ C :> (_ -> _).
 Proof. by rewrite /eps0; unlock. Qed.
 
 Let eta0' : FId ~~> U0 \o F0 := fun T =>
-  Hom.Pack (Hom.Class (isHom.Axioms_ (FId T) ((U0 \o F0) T) (@fsdist1 _ _) I)).
+  [hompack @fsdist1 _ _ : FId T -> (U0 \o F0) T by I].
 
 Lemma eta0'_natural : naturality _ _ eta0'.
 Proof.
@@ -488,11 +491,10 @@ by rewrite image_preserves_convex_hull bigsetU_affine.
 Qed.
 
 Definition free_semiCompSemiLattConvType_mor : {hom acto A -> acto B} :=
-  locked (Hom.Pack (Hom.Class (isHom.Axioms_
-    (acto A) (acto B)
-    free_semiCompSemiLattConvType_mor'
-    (conj free_semiCompSemiLattConvType_mor'_biglub_morph
-          free_semiCompSemiLattConvType_mor'_affine)))).
+  locked (
+    [hompack free_semiCompSemiLattConvType_mor' : acto A -> acto B by
+     conj free_semiCompSemiLattConvType_mor'_biglub_morph
+          free_semiCompSemiLattConvType_mor'_affine]).
 
 Lemma free_semiCompSemiLattConvType_morE (X : acto A) :
   free_semiCompSemiLattConvType_mor X = f @` X :> neset _.
@@ -535,8 +537,8 @@ Variable R : realType.
 
 Let m2 : CS R -> CV R := up_idfun.
 
-Let h2 := fun (a b : CS R) (f : {hom[CS R] a -> b}) => Hom.Pack (Hom.Class
-  (isHom.Axioms_ (m2 a) (m2 b) f (scsl_hom_is_affine f))).
+Let h2 := fun (a b : CS R) (f : {hom[CS R] a -> b}) =>
+  [hompack f : m2 a -> m2 b by scsl_hom_is_affine f].
 
 Let h2_id : FunctorLaws.id h2. Proof. by move=> *; apply hom_ext. Qed.
 
@@ -586,9 +588,10 @@ move=> p X Y; rewrite -biglub_conv_setD.
 by congr (|_| _%:ne); apply/neset_ext => /=.
 Qed.
 
-Let eps1' : F1 \o U1 ~~> FId := fun L => Hom.Pack (Hom.Class (isHom.Axioms_
-  ((F1 \o U1) L) (FId L) (@eps1'' L)
-  (conj (@eps1''_biglubmorph L) (@eps1''_affine L)))).
+Let eps1' : F1 \o U1 ~~> FId := fun L =>
+  [hompack @eps1'' L : (F1 \o U1) L -> FId L by
+   conj (@eps1''_biglubmorph L)
+        (@eps1''_affine L)].
 
 Lemma eps1'_natural : naturality _ _ eps1'.
 Proof.
@@ -613,8 +616,8 @@ move=> p a b /=; apply/necset_ext; rewrite eqEsubset; split=> x /=.
 - by case/conv_in_conv_set'=> a0 [] b0 [] -> [] -> ->.
 Qed.
 
-Let eta1' : FId ~~> U1 \o F1 := fun C => Hom.Pack (Hom.Class
-  (isHom.Axioms_ (FId C) ((U1 \o F1) C) set1 (@necset1_affine C))).
+Let eta1' : FId ~~> U1 \o F1 := fun C =>
+  [hompack set1 : FId C -> (U1 \o F1) C by @necset1_affine C].
 
 Lemma eta1'_natural : naturality _ _ eta1'.
 Proof.

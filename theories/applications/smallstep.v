@@ -868,7 +868,6 @@ Definition nonce : (StateMonad.acto (nat * seq nat)%type) nat :=
   Ret n.
 
 Compute nonce (0, []).
-Check StateMonad.acto (nat * seq nat)%type : stateTraceMonad nat nat.
 Compute (denote (StateMonad.acto (nat * seq nat)%type) nat p_nonce) (0, []).
 Compute run_ss p_nonce 0.
 

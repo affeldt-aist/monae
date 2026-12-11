@@ -14,9 +14,9 @@ From Stdlib Require PropExtensionality.
 (* As for naming, we tend to use the identifier acto for the actions on       *)
 (* objects and actm for the actions on morphisms.                             *)
 (*                                                                            *)
-(* Instances of monads (some are in Modules):                                 *)
+(* Instances of monads (Modules):                                             *)
 (* ```                                                                        *)
-(* MId                == identity monad up_idfun                              *)
+(* IdentityMonad      == identity monad idfun                                 *)
 (* ListMonad          == list monad seq                                       *)
 (* OutputMonad        == output monad X * seq L                               *)
 (* ReaderMonad        == reader/environment monad E -> A                      *)
@@ -24,13 +24,15 @@ From Stdlib Require PropExtensionality.
 (* ContMonad          == continuation monad (A -> r) -> r                     *)
 (* ```                                                                        *)
 (*                                                                            *)
-(* Monomorphically impredicative instances of monads (some are in Modules):   *)
+(* Monomorphically impredicative instances of monads (Modules):               *)
 (* ```                                                                        *)
 (* IListMonad         == list monad on impredicative seq                      *)
 (* ExceptMonad        == exception monad E + A with impredicative sum         *)
-(* option_monad       == alias for ExceptMonad.acto unit                      *)
 (* IStateMonad        == state monad S -> A * S with impredicative prod       *)
 (* ```                                                                        *)
+(*                                                                            *)
+(* MId                == alias for IdentityMonad.acto                         *)
+(* option_monad       == alias for ExceptMonad.acto unit                      *)
 (*                                                                            *)
 (* Sigma-operations (with algebraicity proofs):                               *)
 (* ```                                                                        *)
@@ -107,18 +109,24 @@ Qed.
 
 End assoc.
 
+Module IdentityMonad.
 Section identitymonad.
-Let bind := fun A B (a : A) (f : A -> B) => f a.
-Let left_neutral : BindLaws.left_neutral bind (NId FId).
-Proof. by []. Qed.
-Let right_neutral : BindLaws.right_neutral bind (NId FId).
-Proof. by []. Qed.
-Let associative : BindLaws.associative bind. Proof. by []. Qed.
-Let acto := (@idfun UU0).
-Let class := isMonad_ret_bind.Build
-  acto left_neutral right_neutral associative.
-Definition MId := HB.pack_for monad idfun class.
+Let ret := NId FId.
+Let join : FId \o FId ~~> FId := fun=> idfun.
+Let join_natural : naturality _ _ join. Proof. by []. Qed.
+HB.instance Definition _ := isNatural.Build _ _ join join_natural.
+Let joinretM : JoinLaws.left_unit ret join. Proof. by []. Qed.
+Let joinMret : JoinLaws.right_unit ret join. Proof. by []. Qed.
+Let joinA : JoinLaws.associativity join. Proof. by []. Qed.
+Let class := isMonad_ret_join.Build FId joinretM joinMret joinA.
+(* TODO (issue #205)
+HB.instance Definition _ := Functor.on FId.
+HB.instance Definition _ := isMonad_ret_join.Build FId joinretM joinMret joinA.
+*)
+Definition acto := HB.pack_for monad (Functor.sort FId) class.
 End identitymonad.
+End IdentityMonad.
+Notation MId := IdentityMonad.acto.
 
 Module ListMonad.
 Section listmonad.

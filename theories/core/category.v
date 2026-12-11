@@ -103,12 +103,14 @@ Notation "{ 'hom' '[' C ']' U '->' V }" := (@Hom.type C U V)
   (only parsing) : category_scope.
 Notation "[ 'hom' f ]" := (@reverse_coercion {hom _ -> _} _ _ f)
   (at level 0, format "[ 'hom'  f ]", only printing) : category_scope.
-(* Notation "[ 'hom' f ]" := (f : {hom _ -> _})
-  (at level 0, format "[ 'hom'  f ]", only parsing) : category_scope.*)
-(* TO THE REVIEWER: the change here might have broken some abstraction barrier;
-   look at how `homfunK` have ceased to work. *)
-(* TODO: FIX: At some places, this [hom f] notation is not used for printing and
-   its expansion is undesirably printed instead. *)
+(* In older versions of monae, the notation `[hom f]` was also used for parsing,
+   annotating `f` as an instance of `Hom.type`.
+   As Rocq and Hierarchy-Builder are mature now to automatically infer the instances
+   in many cases, this notation has been turned into a printing-only one.
+   (which would help writing proofs).
+
+   Using a reverse coercion for printing-only notation is a similar technique
+   to the ones in `constructive_ereal.v` in Mathcomp-Analysis *)
 
 Lemma hom_ext (C : category) (a b : C) (f g : {hom a -> b}) :
   f = g <-> f = g :> (_ -> _).
@@ -136,9 +138,6 @@ End comps_notation.
 
 Section category_lemmas.
 Variable C : category.
-
-Lemma homfunK (a b : C) (f : {hom a -> b}) : (f : _ -> _) = f :> {hom _ -> _}.
-Proof. by []. Qed.
 
 Import comps_notation.
 
@@ -219,7 +218,6 @@ Notation CT := (Type : category) (only parsing).
 Notation "'CT'" :=
   (@reverse_coercion category _ _ Type : category)
     (only printing).
-(* TO THE REVIEWER: this second notation is based on a suggestion by Claude Opus *)
 
 Module FunctorLaws.
 Section def.
@@ -319,8 +317,6 @@ Qed.
 HB.instance Definition _ :=
   isFunctor.Build C0 C2 (F \o G) functorcomposition_id functorcomposition_comp.
 End functorcomposition.
-(*Notation "F \O G" := (F \o G : {functor _ -> _}) : category_scope.*)
-(* TO THE REVIEWER: I am not sure if this notation should be kept *)
 
 Section functorcomposition_lemmas.
 Lemma FCompE (C0 C1 C2 : category)
@@ -374,7 +370,7 @@ Arguments natural_head [C D F G].
 
 Section id_natural_transformation.
 Variables (C D : category) (F : {functor C -> D}).
-Let nid := fun (a : C) => (@up_idfun (el (F a)) : {hom _ -> _}).
+Let nid : _ ~~> _ := fun (a : C) => @up_idfun (el (F a)).
 Let nid_natural : naturality _ _ nid.
 Proof. by []. Qed.
 
@@ -399,7 +395,6 @@ Lemma natural : naturality F G f.
 Proof.
 move=> a b h.
 rewrite /f !transport_codomF.
-rewrite !homfunK/=.
 rewrite 2!up_compfid.
 have /hom_ext <- := transport_codomF (Iobj b) (F # h).
 by rewrite Imor transport_domF esymK.
@@ -427,13 +422,13 @@ Notation "[ 'NEq' F , G ]" :=
 Section vertical_composition.
 Variables (C D : category) (F G H : {functor C -> D}).
 Variables (g : G ~> H) (f : F ~> G).
-Let vcomp := fun a => g a \o f a : {hom _ -> _}.
+Let vcomp : _ ~~> _ := fun a => g a \o f a.
 Let natural_vcomp : naturality _ _ vcomp.
 Proof. by move=> A B h; rewrite up_compA (natural g) -up_compA (natural f). Qed.
 
 HB.instance Definition _ := isNatural.Build C D F H
   vcomp natural_vcomp.
-Definition VComp : F ~> H := (vcomp : F ~> H).
+Definition VComp : F ~> H := vcomp.
 End vertical_composition.
 Notation "f \v g" := (VComp f g).
 
@@ -469,7 +464,7 @@ Qed.
 HB.instance Definition _ := isNatural.Build C E (F' \o F) (G' \o G)
   hcomp natural_hcomp.
 
-Definition HComp : F' \o F ~> G' \o G := (hcomp : _ ~> _).
+Definition HComp : F' \o F ~> G' \o G := hcomp.
 End horizontal_composition.
 Notation "f \h g" := (locked (HComp g f)).
 
@@ -724,13 +719,13 @@ Variable b : forall A B, M A -> (A -> M B) -> M B.
 Local Notation "m >>= f" := (b m f).
 
 This does not work well since it does not keep the {hom _ -> _} structure
-in the result.
+in the result. We therefore reorder the arguments and use the type as in `b` above.
 *)
 Fact associative_aux x y z (f : {hom x -> M y}) (g : {hom y -> M z}) :
   (fun w => (f w >>= g)) = (b g \o f).
 Proof. by []. Qed.
 Definition associative := forall A B C (m : el (M A)) (f : {hom A -> M B}) (g : {hom B -> M C}),
-  (m >>= f) >>= g = m >>= (b g \o f : {hom _ -> _}).
+  (m >>= f) >>= g = m >>= (b g \o f).
 Definition left_neutral (r : forall A, {hom A -> M A}) :=
   forall A B (f : {hom A -> M B}), (b f \o r A) = f.
 Definition right_neutral (r : forall A, {hom A -> M A}) :=

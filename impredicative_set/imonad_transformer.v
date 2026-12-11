@@ -266,14 +266,13 @@ by rewrite bindretf.
 Qed.
 
 HB.instance Definition _ := isMonadM_ret_bind.Build
-  M (MX : monad) liftX retliftX bindliftX.
+  M MX liftX retliftX bindliftX.
 
 End exception_monad_transformer.
 
 Definition exceptT (Z : UU0) (M : monad) : monad := MX Z M.
 
-HB.instance Definition _ (Z : UU0) := isMonadT.Build
-  (exceptT Z) (fun M => @liftX Z M : monadM M (MX Z M)).
+HB.instance Definition _ (Z : UU0) := isMonadT.Build (exceptT Z) (@liftX Z).
 
 Section failMonad_of_exceptT.
 Variable M : monad.
@@ -299,8 +298,7 @@ Let Catch (B : UU0) (x : N B) (y : N B) : N B :=
   x >>= (fun u => (fun k k' => match u with | inl a => k a | inr b => k' b end)
     (fun=> y) (fun b => Ret (inr b))).
 
-Let Catchmfail (A : UU0) :
-  right_id (@fail (MX unit M : failMonad) A) (@Catch A).
+Let Catchmfail (A : UU0) : right_id (@fail (MX unit M) A) (@Catch A).
 Proof.
 move=> x; rewrite /Catch /= /fail /= -[in RHS](bindmret x); bind_ext.
 by case=> /= [[]|].
@@ -374,14 +372,13 @@ Let retliftEnv : MonadMLaws.ret liftEnv. Proof. by []. Qed.
 Let bindliftEnv : MonadMLaws.bind liftEnv. Proof. by []. Qed.
 
 HB.instance Definition envTmonadM := isMonadM_ret_bind.Build
-  M (MEnv : monad) liftEnv retliftEnv bindliftEnv.
+  M MEnv liftEnv retliftEnv bindliftEnv.
 
 End environment_monad_transformer.
 
 Definition envT (E : UU0) M : monad := MEnv E M.
 
-HB.instance Definition _ (E : UU0) := isMonadT.Build (envT E)
-  (fun M => @liftEnv E M : monadM M (MEnv E M)).
+HB.instance Definition _ (E : UU0) := isMonadT.Build (envT E) (@liftEnv E).
 
 (* traces monad transformer? *)
 Section output_monad_transformer.
@@ -455,8 +452,7 @@ End output_monad_transformer.
 
 Definition outputT (R : UU0) M : monad := MO R M.
 
-HB.instance Definition _ (R : UU0) := isMonadT.Build (outputT R)
-  (fun M => @liftO R M : monadM M (MO R M)).
+HB.instance Definition _ (R : UU0) := isMonadT.Build (outputT R) (@liftO R).
 
 Section continuation_monad_tranformer.
 Local Obligation Tactic := idtac.
@@ -499,14 +495,13 @@ by rewrite 3!bindA.
 Qed.
 
 HB.instance Definition contTmonadM := isMonadM_ret_bind.Build
-  M (MC : monad) liftC retliftC bindliftC.
+  M MC liftC retliftC bindliftC.
 
 End continuation_monad_tranformer.
 
 Definition contT (r : UU0) M : monad := MC r M.
 
-HB.instance Definition _ (r : UU0) := isMonadT.Build (contT r)
-  (fun M => @liftC r M : monadM M (MC r M)).
+HB.instance Definition _ (r : UU0) := isMonadT.Build (contT r) (@liftC r).
 
 Definition abortT r X (M : monad) A : contT r M A := fun _ : A -> M r => Ret X.
 Arguments abortT {r} _ {M} {A}.
