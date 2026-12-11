@@ -195,7 +195,7 @@ Qed.
 
 Section fail_model_sufficient.
 Let N : failMonad := option_monad.
-Let M : monad := MS nat N : stateMonad nat.
+Let M : monad := MS nat N.
 Let FAIL T := @throw unit T tt.
 
 Let incr : M unit := get >>= (put \o succn).

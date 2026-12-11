@@ -87,7 +87,7 @@ Definition codensityT : monad -> monad := fun M => MK M.
 HB.instance Definition _ := isMonadT.Build codensityT (@liftK).
 
 HB.instance Definition _ :=
-  isMonadT.Build codensityT (fun M => @liftK M : monadM M (MK M)).
+  isMonadT.Build codensityT (@liftK).
 
 Section kappa.
 Variables (M : monad) (E : functor) (op : E.-operation M).
