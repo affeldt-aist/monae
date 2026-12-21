@@ -61,7 +61,7 @@ End shorthands_for_classical_axioms.
 
 (* notations common to hierarchy.v and category.v *)
 
-Reserved Notation "m >>= f" (at level 49).
+Reserved Notation "m >>= f" (at level 49, no associativity).
 Reserved Notation "'do' x <- m ; e"
   (at level 60, x name, m at level 200, e at level 60).
 Reserved Notation "'do' x : T <- m ; e"
