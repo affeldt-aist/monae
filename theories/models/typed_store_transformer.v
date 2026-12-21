@@ -519,8 +519,10 @@ Local Definition crunnewgetC (A : UU0) T1 T2 (m : M A) (r : A -> loc T1)
   crun (m >>= fun x => cget (r x)) ->
   crun (m >>= fun x => cnew _ (s x) >> cget (r x)).
 Proof.
-repeat rewrite /crun/= /bind/= /bindX/= /bindS/= /uncurry/= /cget/=.
-case Hm: (m [::]) => [|[a b]] //.
+rewrite /crun !bindE/= /bindS /ModelTypedStore.acto/= !MS_mapE !MX_mapE/= !FIdE/= !up_compE/=.
+case Hm: (m [::]) => [_|[a b]] //=.
+rewrite /cget.
+repeat rewrite ?bindE /bindX /bindS /ModelTypedStore.acto ?MS_mapE ?MX_mapE ?FIdE ?up_compE/=.
 case Hnth: nth_error => [[]|] //.
 rewrite (nth_error_rcons_some _ Hnth).
 by case Hcoe: coerce.
@@ -530,8 +532,10 @@ Local Definition crungetput (A : UU0) T (m : M A) (r : A -> loc T) (s : A -> coq
   crun (m >>= fun x => cget (r x)) ->
   crun (m >>= fun x => cput (r x) (s x)).
 Proof.
-repeat rewrite /crun/= /bind/= /bindX/= /bindS/= /uncurry/= /cget/= /cput/= /NId/= /retX/=.
+rewrite /crun !bindE/= /bindS /ModelTypedStore.acto/= !MS_mapE !MX_mapE/= !FIdE/= !up_compE/=.
 case Hm: (m _) => [|[a b]] //=.
+rewrite /cget /cput.
+repeat rewrite ?bindE /bindX /bindS /ModelTypedStore.acto ?MS_mapE ?MX_mapE ?FIdE ?up_compE/=.
 case Hnth: nth_error => [[T' v]|] //.
 case: (eqVneq T' T) => T'T; last first.
   by rewrite coerce_None// 1?eq_sym// coerce_None.

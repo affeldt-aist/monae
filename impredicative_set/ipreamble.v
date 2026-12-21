@@ -20,6 +20,26 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
+Section shorthands_for_classical_axioms.
+
+Definition proof_irr := @ProofIrrelevance.proof_irrelevance.
+
+Definition eq_rect_eq :=
+  @ProofIrrelevance.ProofIrrelevanceTheory.Eq_rect_eq.eq_rect_eq.
+
+Definition funext := @FunctionalExtensionality.functional_extensionality.
+
+Definition funext_dep := @FunctionalExtensionality.functional_extensionality_dep.
+
+End shorthands_for_classical_axioms.
+
+Arguments ssrfun.comp {A B C} : simpl never.
+
+Declare Scope ssrfun_scope.
+Delimit Scope ssrfun_scope with ssrfun.
+
+Notation "f1 \o f2" := (ssrfun.comp f1 f2) : ssrfun_scope.
+
 (* We use a universe-polymorphic version of comp
   (in place of ssrfun.comp)
    so that we can avoid universe inconsistencies. *)
@@ -46,19 +66,6 @@ Polymorphic Lemma up_compidf A B (f : A -> B) : id \o f = f. Proof. by []. Qed.
 
 End comp_lemmas.
 
-Section shorthands_for_classical_axioms.
-
-Definition proof_irr := @ProofIrrelevance.proof_irrelevance.
-
-Definition eq_rect_eq :=
-  @ProofIrrelevance.ProofIrrelevanceTheory.Eq_rect_eq.eq_rect_eq.
-
-Definition funext := @FunctionalExtensionality.functional_extensionality.
-
-Definition funext_dep := @FunctionalExtensionality.functional_extensionality_dep.
-
-End shorthands_for_classical_axioms.
-
 (* notations common to hierarchy.v and category.v *)
 
 Reserved Notation "m >>= f" (at level 49, no associativity).
@@ -70,7 +77,6 @@ Reserved Notation "m >=> n" (at level 50).
 Reserved Notation "n <=< m" (at level 50).
 Reserved Notation "F # g" (at level 11).
 Reserved Notation "f ~> g" (at level 51).
-Reserved Notation "f \O g" (at level 50, format "f  \O  g").
 Reserved Notation "F -| G" (at level 51, G at next level).
 Reserved Notation "f \v g" (at level 50, format "'[v' f '/' \v  g ']'", left associativity).
 Reserved Notation "f \h g" (at level 50, format "f  \h  g").
