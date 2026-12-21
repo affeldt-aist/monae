@@ -118,15 +118,11 @@ HB.instance Definition _ := isNatural.Build _ _ join join_natural.
 Let joinretM : JoinLaws.left_unit ret join. Proof. by []. Qed.
 Let joinMret : JoinLaws.right_unit ret join. Proof. by []. Qed.
 Let joinA : JoinLaws.associativity join. Proof. by []. Qed.
-Let class := isMonad_ret_join.Build FId joinretM joinMret joinA.
-(* TODO (issue #205)
-HB.instance Definition _ := Functor.on FId.
-HB.instance Definition _ := isMonad_ret_join.Build FId joinretM joinMret joinA.
-*)
-Definition acto := HB.pack_for monad (Functor.sort FId) class.
+HB.instance Definition _ := isMonad_ret_join.Build idfun joinretM joinMret joinA.
+Definition MId : monad := idfun.
 End identitymonad.
 End IdentityMonad.
-Notation MId := IdentityMonad.acto.
+HB.export IdentityMonad.
 
 Module ListMonad.
 Section listmonad.

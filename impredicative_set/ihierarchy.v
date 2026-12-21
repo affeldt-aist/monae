@@ -168,8 +168,8 @@ Section functorid.
 Let id_actm (A B : UU0) (f : A -> B) : idfun A -> idfun B := f.
 Let id_id : FunctorLaws.id id_actm. Proof. by []. Qed.
 Let id_comp : FunctorLaws.comp id_actm. Proof. by []. Qed.
-Let id_class := isFunctor.Build idfun id_id id_comp.
-Definition FId := HB.pack_for functor idfun id_class.
+HB.instance Definition _ := isFunctor.Build idfun id_id id_comp.
+Definition FId : functor := idfun.
 End functorid.
 
 Lemma FIdE (A B : UU0) (f : A -> B) : FId # f = f. Proof. by []. Qed.
