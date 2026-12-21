@@ -1427,7 +1427,7 @@ Let convC p (a b : MT) : conv p a b = conv (p%:num.~)%:i01 b a := choiceC p a b.
 Let convA p q (a b c : MT) :
   conv p a (conv q b c) = conv [s_of p, q] (conv [r_of p, q] a b) c
     := choiceA p q a b c.
-Let mixin := isConvexSpace.Build R MT conv1 convmm convC convA.
+Definition mixin := isConvexSpace.Build R MT conv1 convmm convC convA.
 
 (* We want a class whose type is ConvexSpace.axioms_,
    but, the factory isConvexSpace does not provide a mixin
@@ -1440,6 +1440,12 @@ End class.
 
 HB.instance Definition _ := Monad_isMonadConvex.Build R M class.
 
+(*Section test.
+Variable T : UU0.
+Check M T : convType R.
+
+HB.instance Definition _ T := mixin T.
+*)
 HB.end.
 
 Local Close Scope ring_scope.

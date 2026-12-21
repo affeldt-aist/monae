@@ -293,8 +293,8 @@ Variables C : category.
 Local Notation id_f := (fun A B : C => @up_idfun {hom A -> B}).
 Let id_id : FunctorLaws.id id_f. Proof. by []. Qed.
 Let id_comp : FunctorLaws.comp id_f. Proof. by []. Qed.
-Let id_class := isFunctor.Build _ _ up_idfun id_id id_comp.
-Definition FId := HB.pack_for {functor C -> C} up_idfun id_class.
+HB.instance Definition _ := isFunctor.Build _ _ up_idfun id_id id_comp.
+Definition FId : {functor C -> C} := up_idfun.
 Lemma FIdf (A B : C) (f : {hom A -> B}) : FId # f = f.
 Proof. by []. Qed.
 End functorid.
