@@ -47,7 +47,11 @@ Proof. by move=> x y z; rewrite /alt lubA. Qed.
 Lemma image_fsdistmap A B (x : gcm R A) (k : choice_of_Type A -> gcm R B) :
   fsdistmap k @` x = (gcm R # k) x.
 Proof.
-rewrite /hierarchy.actm/= /actm 5!FCompE /category.actm/=.
+rewrite /hierarchy.actm/= /actm.
+rewrite FCompE/=.
+rewrite FCompE.
+rewrite FCompE.
+rewrite /category.actm/=.
 by rewrite /free_semiCompSemiLattConvType_mor/=; unlock.
 Qed.
 
@@ -100,7 +104,7 @@ Proof. exact: scsl_hom_is_lubmorph. Qed.
 (*
 Local Notation F1o := necset_semiCompSemiLattConvType.
 *)
-Local Notation F0o := FSDist.t. (*FSDist_t__canonical__isConvexSpace__ConvexSpace. (* FIXME *)*)
+Local Notation F0o := FSDist.t.
 Local Notation FCo := choice_of_Type.
 Local Notation F1m := free_semiCompSemiLattConvType_mor.
 Local Notation F0m := free_convType_mor.
@@ -169,13 +173,13 @@ Lemma bindchoiceDl p :
 Proof.
 move=> A B x y k.
 rewrite hierarchy.bindE /= /join_ -category.bindE.
-exact: scsl_hom_is_affine.
+by rewrite scsl_hom_is_affine.
 Qed.
 
 End bindchoiceDl.
 
 HB.instance Definition _ :=
-  isMonadConvex.Build R (Monad_of_category_monad.acto (Mgcm R))
+  @isMonadConvex.Build R (Monad_of_category_monad.acto (Mgcm R))
     choice choice1 choiceC choicemm choiceA.
 
 HB.instance Definition _ :=

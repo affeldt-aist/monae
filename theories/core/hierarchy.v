@@ -198,8 +198,8 @@ Section functorid.
 Let id_actm (A B : UU0) (f : A -> B) : up_idfun A -> up_idfun B := f.
 Let id_id : FunctorLaws.id id_actm. Proof. by []. Qed.
 Let id_comp : FunctorLaws.comp id_actm. Proof. by []. Qed.
-Let id_class := isFunctor.Build up_idfun id_id id_comp.
-Definition FId := HB.pack_for functor up_idfun id_class.
+HB.instance Definition _ := isFunctor.Build up_idfun id_id id_comp.
+Definition FId : functor := up_idfun.
 End functorid.
 
 Lemma FIdE (A B : UU0) (f : A -> B) : FId # f = f. Proof. by []. Qed.
@@ -1385,17 +1385,64 @@ HB.structure Definition MonadStateTraceReify (S T : UU0) :=
 
 Local Open Scope reals_ext_scope.
 
-(* there is a handier factory, isMonadConvex, in proba_model.v *)
-HB.mixin Record isMonadConvex0 {R : realType} (M : UU0 -> UU0) & Monad M := {
+HB.mixin Record Monad_isMonadConvex {R : realType} (M : UU0 -> UU0) & Monad M := {
   convexMonad_pointwise_ConvexSpace: forall T, ConvexSpace.axioms_ R (M T)
 }.
 
 #[short(type=convexMonad)]
 HB.structure Definition MonadConvex {R : realType} :=
-  {M of isMonadConvex0 R M}.
+  {M of Monad_isMonadConvex R M}.
 
 HB.instance Definition _ {R : realType} (M : convexMonad R) (T : UU0) :=
   @convexMonad_pointwise_ConvexSpace R M T.
+
+Local Open Scope ring_scope.
+
+HB.factory Record isMonadConvex {R : realType} (M : UU0 -> UU0) & Monad M := {
+  choice : forall (p : {prob R}) (T : UU0), M T -> M T -> M T ;
+  (* identity axioms *)
+  choice1 : forall (T : UU0) (a b : M T), choice 1%:i01 _ a b = a ;
+  (* skewed commutativity *)
+  choiceC : forall (T : UU0) p (a b : M T),
+    choice p _ a b = choice (p%:num.~%:i01) _ b a ;
+  choicemm : forall (T : UU0) p, idempotent_op (@choice p T) ;
+  (* quasi associativity *)
+  choiceA : forall (T : UU0) (p q : {prob R}) (a b c : M T),
+    choice p _ a (choice q _ b c) = choice [s_of p, q] _ (choice [r_of p, q] _ a b) c }.
+
+HB.builders Context R M & isMonadConvex R M.
+
+Section class.
+Variable T : UU0.
+
+(* ConvexSpace is a subclass of Choice *)
+Let MT := (M T).
+HB.instance Definition _ := boolp.gen_eqMixin MT.
+HB.instance Definition _ := boolp.gen_choiceMixin MT.
+
+Let conv p (a b : MT) := choice p a b.
+Let conv1 (a b : MT) : conv 1%:i01 a b = a := choice1 a b.
+Let convmm p : idempotent_op (conv p) := choicemm p.
+Let convC p (a b : MT) : conv p a b = conv (p%:num.~)%:i01 b a := choiceC p a b.
+Let convA p q (a b c : MT) :
+  conv p a (conv q b c) = conv [s_of p, q] (conv [r_of p, q] a b) c
+    := choiceA p q a b c.
+Let mixin := isConvexSpace.Build R MT conv1 convmm convC convA.
+
+(* We want a class whose type is ConvexSpace.axioms_,
+   but, the factory isConvexSpace does not provide a mixin
+   that can be directly fed to the class constructor ConvexSpace.Class
+   So we first pack, then extract the class. *)
+Let pack := HB.pack_for (convType R) MT mixin.
+Definition class : ConvexSpace.axioms_ R (M T) := ConvexSpace.class pack.
+
+End class.
+
+HB.instance Definition _ := Monad_isMonadConvex.Build R M class.
+
+HB.end.
+
+Local Close Scope ring_scope.
 
 Section convexMonad_interface.
 Local Open Scope ring_scope.
@@ -1470,7 +1517,7 @@ HB.structure Definition MonadProbDr {R : realType} :=
    needed to satisfy HB in counterexample_altconvexdr.v *)
 #[short(type=altCIConvex)]
 HB.structure Definition MonadAltCIConvex {R : realType} :=
-  { M of isMonadAltCI M & isMonadConvex0 R M }.
+  { M of isMonadAltCI M & Monad_isMonadConvex R M }.
 
 HB.mixin Record isMonadAltProb {R : realType} (M : UU0 -> UU0)
     & MonadAltCI M & MonadProb R M :=

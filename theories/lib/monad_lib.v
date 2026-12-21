@@ -308,9 +308,9 @@ Let nid : C ~~> C := fun A => @up_idfun (C A).
 
 Let natural_nid : naturality C C nid. Proof. by []. Qed.
 
-Let class := isNatural.Build C C nid natural_nid.
+HB.instance Definition _ := isNatural.Build C C nid natural_nid.
 
-Definition NId := HB.pack_for (C ~> C) nid class.
+Definition NId : C ~> C := nid.
 
 End id_natural_transformation.
 
