@@ -23,7 +23,6 @@ From HB Require Import structures.
 (*             [hom f] == morphism corresponding to the function f            *)
 (*                  CT := Type : category                                     *)
 (*         FunctorLaws == module that defines the functor laws                *)
-(*                  \O == functor composition                                 *)
 (*             F ~~> G == forall a, {hom F a ,G a}, which corresponds to a    *)
 (*                        natural transformation when it satisfies the        *)
 (*                        predicate naturality                                *)
@@ -768,7 +767,7 @@ Error: HB: coercion not to Sortclass or Funclass not supported yet.
 
 HB.mixin Record isMonad (C : category) (M : {functor C -> C}) := {
   ret : FId ~> M ;
-  join : M \O M ~> M ;
+  join : M \o M ~> M ;
   bind : forall (a b : C), {hom a -> M b} -> {hom M a -> M b} ;
   bindE : forall (a b : C) (f : {hom a -> M b}) (m : el (M a)),
     bind a b f m = join b ((M # f) m) ;

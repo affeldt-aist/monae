@@ -295,13 +295,13 @@ subst t'.
 congr Natural.Pack; exact/proof_irr.
 Qed.
 
-Lemma natural_ext2 (F F' : functor) (t : F \O F ~> F) (t' : F' \O F' ~> F') :
+Lemma natural_ext2 (F F' : functor) (t : F \o F ~> F) (t' : F' \o F' ~> F') :
   forall (K : F = F'),
-  forall L : (forall X (x : (F' \O F') X),
+  forall L : (forall X (x : (F' \o F') X),
     Natural.cpnt t' x = eq_rect _ (fun m : functor => m X)
-      (Natural.cpnt t (eq_rect _ (fun m : functor => (m \O m) X) x _ (esym K)))
+      (Natural.cpnt t (eq_rect _ (fun m : functor => (m \o m) X) x _ (esym K)))
       _ K),
-  t' = eq_rect _ (fun m => m \O m ~> m) t _ K.
+  t' = eq_rect _ (fun m => m \o m ~> m) t _ K.
 Proof.
 move: t t' => [t t1] [t' t'1] /= H L; subst F.
 rewrite -[in RHS]eq_rect_eq /=.
