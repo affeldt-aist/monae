@@ -53,14 +53,14 @@ Hypothesis Hprod4 : prod4.
 
 Lemma JOIN_naturality : naturality _ _ (@JOIN).
 Proof.
-move=> A B g; apply/esym; rewrite {1}/JOIN -[in LHS]up_compA.
+move=> A B g; apply/esym.
+rewrite {1}/JOIN.
 transitivity (
   Join \o (M # prod \o M # ((N \o (M \o N)) # g))).
   by [].
 rewrite -functor_o Hprod1.
 rewrite functor_o [LHS]up_compA /JOIN FCompE -(FCompE M M).
-rewrite -(natural join).
-by rewrite -up_compA.
+by rewrite -(natural join).
 Qed.
 
 HB.instance Definition _ := isNatural.Build
@@ -130,7 +130,10 @@ Hypothesis Hdorp4 : dorp4.
 
 Lemma join_naturality : naturality _ _ (@JOIN).
 Proof.
-move=> A B g; apply/esym; rewrite {1}/JOIN -up_compA Hdorp1.
+move=> A B g; apply/esym.
+rewrite {1}/JOIN.
+rewrite -(up_compA _ dorp).
+rewrite Hdorp1.
 rewrite [LHS]up_compA.
 rewrite (FCompE M N (N # g)).
 rewrite -(@functor_o M).
