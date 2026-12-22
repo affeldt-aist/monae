@@ -28,9 +28,6 @@ HB.instance Definition _ :=
 End comp.
 Arguments CRet : clear implicits.
 
-(* Definitions prod2 and swap2 are relying on the inference of the first/left parameter of up_comp*)
-Arguments up_comp {A B C} _ & _.
-
 Module Prod.
 Section prod.
 Variable M : monad.
@@ -169,7 +166,7 @@ move=> A; rewrite {1 2}/JOIN'.
 rewrite FCompE.
 rewrite (@functor_o N).
 rewrite -[LHS]up_compA.
-rewrite functor_o.
+rewrite [X in dorp \o X]functor_o.
 rewrite (up_compA dorp).
 rewrite Hdorp1.
 rewrite -(up_compA _ dorp).

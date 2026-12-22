@@ -47,6 +47,9 @@ Notation "f1 \o f2" := (ssrfun.comp f1 f2) : ssrfun_scope.
    so that we can avoid universe inconsistencies. *)
 Polymorphic Definition up_comp (A B C : Type) (f : B -> A) (g : C -> B) :=
   fun x => f (g x).
+(* for monad_composition.v : definitions prod2 and swap2 are relying on
+   the inference of the first/left parameter of up_comp *)
+Arguments up_comp {A B C} _ & _.
 Arguments up_comp {A B C} : simpl never.
 Notation "f1 \o f2" := (up_comp f1 f2) : function_scope.
 
