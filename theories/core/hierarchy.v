@@ -29,12 +29,18 @@ From HB Require Import structures.
 (*                       components of a natural transformation               *)
 (*   naturality F G f == the components f form a natural transformation       *)
 (*                       F ~> G                                               *)
+(*    Module ApplicativeLaws == ret (aka pure) and apply laws of an           *)
+(*                              applicative functor                           *)
+(*    Functor_isApplicative ==  mixin for an applicative functor;             *)
+(*                              ret and apply operators/laws are added        *)
+(*      isApplicative == factory that does not require functoriality          *)
 (*    Module JoinLaws == join laws of a monad                                 *)
 (*    Module BindLaws == bind laws of a monad                                 *)
-(*    Functor_isMonad == mixin for a monad extending a functor; ret, join and *)
-(*                       bind operators, as well as relevant laws are added   *)
-(*            isMonad == compatibility factory that requires all operators    *)
-(*                       and only join laws (no bind laws)                    *)
+(*    ApplicativeFunctor_isMonad ==                                           *)
+(*                       mixin for a monad extending an applicative functor;  *)
+(*                       join and bind operators, and their laws are added    *)
+(*            isMonad == factory over functors that requires all operators    *)
+(*                       ret, join and bind, but only join laws               *)
 (*   isMonad_ret_join == factory on ret and join                              *)
 (*   isMonad_ret_bind == factory on ret and bind; no need for functoriality   *)
 (*                       (i.e., the extension system)                         *)
@@ -147,6 +153,7 @@ Reserved Notation "'fmap' f" (at level 4).
 Reserved Notation "x '[~]' y" (at level 50).
 Reserved Notation "a '≈' b" (at level 70).
 Reserved Notation "f '≈1' g" (at level 70).
+Reserved Notation "f <*> x" (at level 50, left associativity).
 Notation "f ~~> g" := (forall A, f A -> g A)
   (at level 51, only parsing) : monae_scope.
 
@@ -312,6 +319,227 @@ subst t'.
 congr Natural.Pack; exact/proof_irr.
 Qed.*)
 
+Module ApplicativeLaws.
+Section applicative_laws.
+Context {F : UU0 -> UU0}.
+Variable pure : forall {A : UU0}, A -> F A.
+Variable apply : forall {A B : UU0}, F (A -> B) -> F A -> F B.
+
+Definition identity :=
+  forall (A : UU0), apply (pure id) = id :> (F A -> F A).
+Definition composition :=
+  forall (A B C : UU0) (u : F (B -> C)) (v : F (A -> B)),
+    apply (apply (apply (pure up_comp) u) v) = (apply u) \o (apply v).
+Definition homomorphism :=
+  forall (A B : UU0) (f : A -> B) (y : A),
+    apply (pure f) (pure y) = pure (f y).
+Definition interchange :=
+  forall (A B : UU0) (u : F (A -> B)) (y : A),
+    apply u (pure y) = apply (pure (revapply y)) u.
+
+End applicative_laws.
+End ApplicativeLaws.
+
+HB.mixin Record Functor_isApplicative (F : UU0 -> UU0) & Functor F := {
+  ret : FId ~> F ;
+  afapply : forall [A B : UU0], F (A -> B) -> F A -> F B ;
+  afmapE : forall (A B : UU0) (f : A -> B), F # f = afapply (ret _ f) ;
+  afidentity : ApplicativeLaws.identity ret afapply ;
+  afcomposition : ApplicativeLaws.composition ret afapply ;
+  afhomomorphism : ApplicativeLaws.homomorphism ret afapply ;
+  afinterchange : ApplicativeLaws.interchange ret afapply ;
+}.
+
+#[short(type=applicative)]
+HB.structure Definition ApplicativeFunctor := {F of Functor_isApplicative F &}.
+
+Arguments ret {s}.
+Arguments afapply {s _ _}.
+
+Notation "f <*> x" := (afapply f x) : monae_scope.
+
+(* we introduce Ret as a way to make the second arguments of ret implicit,
+   o.w. Rocq won't let us *)
+Notation Ret := (@ret _ _).
+
+HB.factory Record isApplicative (F : UU0 -> UU0) := {
+  pure : forall A : UU0, A -> F A ;
+  afapply : forall A B : UU0, F (A -> B) -> F A -> F B ;
+  identity : ApplicativeLaws.identity pure afapply ;
+  composition : ApplicativeLaws.composition pure afapply ;
+  homomorphism : ApplicativeLaws.homomorphism pure afapply ;
+  interchange : ApplicativeLaws.interchange pure afapply ;
+}.
+
+HB.builders Context F & isApplicative F.
+Let actm (A B : UU0) (f : A -> B) := afapply (pure f).
+Let functor_id : FunctorLaws.id actm := identity.
+Let functor_o : FunctorLaws.comp actm.
+Proof.
+move=> A B C f g.
+by rewrite /actm -composition !homomorphism.
+Qed.
+
+HB.instance Definition _ := isFunctor.Build F functor_id functor_o.
+
+Let afmapE (A B : UU0) (f : A -> B) : F # f = afapply (pure f).
+Proof. by []. Qed.
+
+Lemma pure_naturality : naturality FId F pure.
+Proof.
+move=> A B h.
+rewrite afmapE FIdE.
+apply: funext => x /=.
+by rewrite up_compE homomorphism.
+Qed.
+
+HB.instance Definition _ :=
+  isNatural.Build FId F (pure : FId ~~> F) pure_naturality.
+HB.instance Definition _ :=
+  Functor_isApplicative.Build F afmapE identity composition homomorphism interchange.
+HB.end.
+
+Section applicative_properties.
+Variable F : applicative.
+
+Lemma afseqcompE (A B C : UU0) (u : F (B -> A)) (v : C -> B) :
+  Ret (seqcomp v) <*> u = Ret up_comp <*> u <*> Ret v.
+Proof.
+by symmetry; rewrite afinterchange -!afmapE -[LHS]up_compE -functor_o afmapE.
+Qed.
+
+Lemma afseqcomposition (A B C : UU0) (u : F (B -> C)) (v : A -> B) :
+  afapply (Ret (seqcomp v) <*> u) = afapply u \o afapply (Ret v).
+Proof. by rewrite afseqcompE -afcomposition. Qed.
+
+(* https://ncatlab.org/nlab/show/closed+functor
+   afapply: F(X -> Y) -> (F(X) -> F(Y)) is natural in X; i.e.,
+
+                  afapply
+        F(X2 -> Y) -------> (F(X2) -> F(Y))
+             |                     |
+   F(h -> Y) |                     | (F(h) -> F(Y))
+             ↓                     ↓
+        F(X1 -> Y) -------> (F(X1) -> F(Y))
+                  afapply
+
+  where h : X1 -> X2,
+        (h -> Y) : (X2 -> Y) -> (X1 -> Y),
+        (h -> Y) := fun (f : X2 -> Y) => f \o h,
+        F(h -> Y) := F # (fun f => f \o h),
+        F(h) = F # h : F(X1) -> F(X2), and
+        (F(h) -> F(Y)) : fun (g : F(X2) -> F(Y)) => g \o (F # h).
+
+  The Rocq statement (in a verbose style) is:
+  Lemma afapply_naturality1 X1 X2 Y (h : X1 -> X2) :
+    afapply \o F # (fun (f : X2 -> Y) => f \o h) =
+    (fun (g : F X2 -> F Y) => g \o F # h) \o afapply.
+ *)
+Lemma afapply_naturality1 (X1 X2 Y : UU0) (h : X1 -> X2) :
+  afapply \o F # (seqcomp h) = (seqcomp (F # h)) \o afapply
+    :> (F (X2 -> Y) -> F X1 -> F Y).
+Proof. by apply/funext => k/=; rewrite up_compE !afmapE afseqcomposition. Qed.
+
+(* https://ncatlab.org/nlab/show/closed+functor
+   afapply: F(X -> Y) -> (F(X) -> F(Y)) is natural in Y; i.e.,
+
+                  afapply
+        F(X -> Y1) -------> (F(X) -> F(Y1))
+             |                     |
+   F(X -> h) |                     | (F(X) -> F(h))
+             ↓                     ↓
+        F(X -> Y2) -------> (F(X) -> F(Y2))
+                  afapply
+
+  where h : Y1 -> Y2,
+        (X -> h) : (X -> Y1) -> (X -> Y2),
+        (X -> h) := fun (f : X -> Y1) => h \o f,
+        F(X -> h) := F # (fun f => h \o f),
+        F(h) = F # h : F(Y1) -> F(Y2), and
+        (F(X) -> F(h)) : fun (g : F(X) -> F(Y1)) => (F # h) \o g.
+
+  The Rocq statement (in a verbose style) is:
+  Lemma afapply_naturality2 X Y1 Y2 (h : Y1 -> Y2) :
+    afapply \o F # (fun (f : X -> Y1) => h \o f) =
+    (fun (g : F X -> F Y1) => F # h \o g) \o afapply.
+ *)
+Lemma afapply_naturality2 (X Y1 Y2 : UU0) (h : Y1 -> Y2) :
+  afapply \o F # (up_comp h) = (up_comp (F # h)) \o afapply
+    :> (F (X -> Y1) -> F X -> F Y2).
+Proof.
+by apply/funext => k/=; rewrite up_compE !afmapE -afhomomorphism afcomposition.
+Qed.
+
+Let afcomposition1 A B C u v := esym (@afcomposition F A B C u v).
+Let afcomposition2 A B C u v w : afapply u (v <*> w) = _ :=
+  f_equal (fun f => f w) (@afcomposition1 A B C u v).
+Definition applicativeE := (afcomposition1,afcomposition2,@afinterchange F).
+End applicative_properties.
+
+(* The idea behind this tactic is to treat an applicative expression 
+   as a (weak?) normalizing rewrite system, with the following rules:
+    - pure u <*> pure v ==> pure (u v)
+    - u <*> (v <*> w)   ==> pure comp <*> u <*> v <*> w
+    - u <*> pure v      ==> pure (_ v) <*> u
+   The normal form is h <*> u1 <*> ... <*> un,
+   where each u is a term with no pure and <*> in it.
+*)
+Ltac simpl_applicative := do! rewrite /= ?up_compE ?afhomomorphism 1?applicativeE.
+
+Section applicative_composition.
+Variables F G : applicative.
+
+Let comp_ret (A : UU0) : A -> (F \o G) A := Ret \o Ret.
+
+Let comp_afapply (A B : UU0) (f : (F \o G) (A -> B)) : (F \o G) A -> (F \o G) B :=
+  afapply (Ret afapply <*> f).
+
+Let afmapE (A B : UU0) (f : A -> B) : (F \o G) # f = comp_afapply (comp_ret f).
+Proof.
+by rewrite /comp_afapply /comp_ret; simpl_applicative; rewrite -!afmapE.
+Qed.
+
+Let identity : ApplicativeLaws.identity comp_ret comp_afapply.
+Proof. by move=> A; rewrite /comp_afapply /= afhomomorphism !afidentity. Qed.
+
+Let composition : ApplicativeLaws.composition comp_ret comp_afapply.
+Proof.
+rewrite /comp_afapply => A B C u v.
+simpl_applicative.
+congr (afapply (afapply (afapply (Ret _) u) v)).
+apply/funext => ?; apply/funext => ? /=.
+by simpl_applicative.
+Qed.
+
+Let homomorphism : ApplicativeLaws.homomorphism comp_ret comp_afapply.
+Proof. by move=> *; rewrite /comp_afapply /= !afhomomorphism. Qed.
+
+Let interchange : ApplicativeLaws.interchange comp_ret comp_afapply.
+Proof.
+rewrite /comp_afapply => A B f y.
+simpl_applicative.
+congr afapply.
+by under [_ \o _]funext do simpl_applicative.
+Qed.
+
+Let ret_naturality : naturality FId (F \o G) comp_ret.
+Proof.
+move=> A B h.
+rewrite afmapE FIdE.
+apply: funext => x /=.
+rewrite (funext (up_compE _ (@comp_ret _))).
+by rewrite !/up_comp homomorphism.
+Qed.
+
+Let comp_ret_mixin :=
+  isNatural.Build FId (F \o G) (comp_ret : FId ~~> F \o G) ret_naturality.
+Let comp_ret_nattrans := HB.pack_for (FId ~> F \o G) (@comp_ret) comp_ret_mixin.
+
+HB.instance Definition _ :=
+  @Functor_isApplicative.Build (F \o G) comp_ret_nattrans comp_afapply
+    afmapE identity composition homomorphism interchange.
+End applicative_composition.
+
 Module JoinLaws.
 Section join_laws.
 Context {F : functor} (ret : FId ~~> F) (join : F \o F ~~> F).
@@ -365,10 +593,12 @@ Definition right_id (r : forall A, F A) (op : forall B, F B -> F B -> F B) :=
 End bindlaws.
 End BindLaws.
 
-HB.mixin Record Functor_isMonad (F : UU0 -> UU0) & Functor F := {
-  ret : FId ~> F ;
+HB.mixin Record ApplicativeFunctor_isMonad (F : UU0 -> UU0) & ApplicativeFunctor F := {
   join : F \o F ~> F ;
   bind : forall (A B : UU0), F A -> (A -> F B) -> F B ;
+  afapplyE (A B : UU0) (m1 : F (A -> B)) (m2 : F A) :
+    m1 <*> m2 =
+    bind (A -> B) B m1 (fun x1 => bind A B m2 (fun x2 => Ret (x1 x2))) ;
   bindE : forall (A B : UU0) (f : A -> F B) (m : F A),
     bind A B m f = join B ((F # f) m) ;
   joinretM : JoinLaws.left_unit ret join ;
@@ -380,11 +610,8 @@ HB.mixin Record Functor_isMonad (F : UU0 -> UU0) & Functor F := {
 }.
 
 #[short(type=monad)]
-HB.structure Definition Monad := {F of Functor_isMonad F &}.
+HB.structure Definition Monad := {F of ApplicativeFunctor_isMonad F &}.
 
-(* we introduce Ret as a way to make the second arguments of ret implicit,
-   o.w. Rocq won't let us *)
-Notation Ret := (@ret _ _).
 Notation Join := (@join _ _).
 Arguments bind {s A B} : simpl never.
 Notation "m >>= f" := (bind m f) : monae_scope.
@@ -392,6 +619,33 @@ Notation "m >>= f" := (bind m f) : monae_scope.
 Arguments bindretf {s} [A B].
 Arguments bindmret {s} [A].
 Arguments bindA {s} [A B C].
+
+Lemma eq_bind (M : monad) (A B : UU0) (m : M A) (f1 f2 : A -> M B) :
+  f1 =1 f2 -> m >>= f1 = m >>= f2.
+Proof. by move=> f12; congr bind; apply funext. Qed.
+
+Section monad_lemmas.
+Context (M : monad).
+
+Lemma fmapE (A B : UU0) (f : A -> B) (m : M A) :
+ (M # f) m = m >>= (ret B \o f).
+Proof.
+by rewrite bindE [in RHS]functor_o -[in RHS]up_compE up_compA joinMret.
+Qed.
+
+Lemma afapply_bind_afapply (A B : UU0) (m1 : M (A -> B)) (m2 : M A) :
+  m1 <*> m2 = m1 >>= (fun x1 : A -> B => Ret x1 <*> m2).
+Proof. by rewrite afapplyE; under [RHS]eq_bind do rewrite -afmapE fmapE. Qed.
+
+End monad_lemmas.
+
+Definition join_of_bind (F : functor)
+    (b : forall (A B : UU0), F A -> (A -> F B) -> F B) : F \o F ~~> F :=
+  fun A : UU0 => (b _ A)^~ id.
+
+Definition bind_of_join (F : functor) (j : F \o F ~~> F)
+    (A B : UU0) (m : F A) (f : A -> F B) : F B :=
+  j B ((F # f) m).
 
 HB.factory Record isMonad (F : UU0 -> UU0) & Functor F := {
   ret : FId ~> F ;
@@ -438,34 +692,43 @@ transitivity ((join _ \o M # (join _ \o (M # g \o f))) m) => //.
 by rewrite -2!up_compA functor_o FCompE -[in LHS](@functor_o M).
 Qed.
 
+Let afapply (A B : UU0) (f : M (A -> B)) (m : M A) : M B :=
+  f >>= (fun f => (M # f) m).
+
+Local Notation "f <*> x" := (afapply f x).
+
+Lemma afapplyE (A B : UU0) (m1 : M (A -> B)) (m2 : M A) :
+  m1 <*> m2 =
+  m1 >>= (fun x1 => m2 >>= (fun x2 => Ret (x1 x2))).
+Proof. by congr bind; apply/funext => f/=; rewrite fmapE. Qed.
+
+Ltac jdeq :=
+  do! (move=> ? || apply: funext => ? || congr (bind _) ||
+       rewrite /afapply !(up_compE,fmapE,bindretf,bindA)).
+
+Let afmapE (A B : UU0) (f : A -> B) : M # f = afapply (Ret f).
+Proof. by jdeq. Qed.
+
+Let identity : ApplicativeLaws.identity ret afapply.
+Proof. by jdeq; rewrite up_compfid bindmret. Qed.
+
+Let composition : ApplicativeLaws.composition ret afapply.
+Proof. by jdeq. Qed.
+
+Let homomorphism : ApplicativeLaws.homomorphism ret afapply.
+Proof. by jdeq. Qed.
+
+Let interchange : ApplicativeLaws.interchange ret afapply.
+Proof. by jdeq. Qed.
+
 HB.instance Definition _ :=
-  Functor_isMonad.Build M
-    bindE joinretM joinMret joinA bindretf bindmret bindA.
+  Functor_isApplicative.Build M afmapE identity composition homomorphism interchange.
+
+HB.instance Definition _ :=
+  ApplicativeFunctor_isMonad.Build M
+    afapplyE bindE joinretM joinMret joinA bindretf bindmret bindA.
 
 HB.end.
-
-Lemma eq_bind (M : monad) (A B : UU0) (m : M A) (f1 f2 : A -> M B) :
-  f1 =1 f2 -> m >>= f1 = m >>= f2.
-Proof. by move=> f12; congr bind; apply funext. Qed.
-
-Section monad_lemmas.
-Context (M : monad).
-
-Lemma fmapE (A B : UU0) (f : A -> B) (m : M A) :
- (M # f) m = m >>= (ret B \o f).
-Proof.
-by rewrite bindE [in RHS]functor_o -[in RHS]up_compE up_compA joinMret.
-Qed.
-
-End monad_lemmas.
-
-Definition join_of_bind (F : functor)
-    (b : forall (A B : UU0), F A -> (A -> F B) -> F B) : F \o F ~~> F :=
-  fun A : UU0 => (b _ A)^~ id.
-
-Definition bind_of_join (F : functor) (j : F \o F ~~> F)
-    (A B : UU0) (m : F A) (f : A -> F B) : F B :=
-  j B ((F # f) m).
 
 HB.factory Record isMonad_ret_join (F : UU0 -> UU0) & isFunctor F := {
   ret : FId ~> F ;
@@ -690,7 +953,7 @@ Lemma bind_kleisli A B C m (f : A -> M B) (g : B -> M C) :
 Proof. by rewrite bindA; bind_ext => a; rewrite /kleisli !up_compE join_fmap. Qed.
 
 Lemma ret_kleisli A B (k : A -> M B) : Ret >=> k = k.
-Proof. by rewrite /kleisli -up_compA (natural ret) FIdE up_compA joinretM. Qed.
+Proof. by rewrite /kleisli -up_compA (natural (@ret M)) FIdE up_compA joinretM. Qed.
 
 Local Open Scope mprog.
 Lemma fcomp_kleisli A B C D (f : A -> B) (g : C -> M A) (h : D -> M C) :
@@ -1074,13 +1337,12 @@ HB.structure Definition MonadState (S : UU0) := { M of isMonadState S M & }.
 (*NB: explicit join newly added*)
 #[short(type=failStateMonad)]
 HB.structure Definition MonadFailState (S : UU0) :=
-  { M of isMonadFail M & isMonadState S M & isMonad M & isFunctor M }.
+  { M of MonadFail M & MonadState S M }.
 
 (*NB: explicit join newly added*)
 #[short(type=failR0StateMonad)]
 HB.structure Definition MonadFailR0State (S : UU0) :=
-  { M of isMonadFailR0 M & isMonadState S M & isMonadFail M & isMonad M &
-         isFunctor M }.
+  { M of MonadFailR0 M & MonadState S M }.
 
 #[short(type=nondetStateMonad)]
 HB.structure Definition MonadNondetState (S : UU0) :=
@@ -1364,7 +1626,7 @@ HB.mixin Record isMonadStateTrace (S T : UU0) (M : UU0 -> UU0) & Monad M := {
 
 #[short(type=stateTraceMonad)]
 HB.structure Definition MonadStateTrace (S T : UU0) :=
-  { M of isMonadStateTrace S T M & isMonad M & isFunctor M }.
+  { M of isMonadStateTrace S T M & }.
 
 HB.mixin Record isMonadStateTraceReify (S T : UU0) (M : UU0 -> UU0)
     & MonadReify (S * seq T)%type M & MonadStateTrace S T M := {
@@ -1380,8 +1642,7 @@ HB.mixin Record isMonadStateTraceReify (S T : UU0) (M : UU0 -> UU0)
 
 #[short(type=stateTraceReifyMonad)]
 HB.structure Definition MonadStateTraceReify (S T : UU0) :=
-  { M of isMonadStateTraceReify S T M & isFunctor M & isMonad M &
-         isMonadReify S M & isMonadStateTrace S T M }.
+  { M of isMonadStateTraceReify S T M & }.
 
 Local Open Scope reals_ext_scope.
 
@@ -1391,8 +1652,9 @@ HB.mixin Record Monad_isMonadConvex {R : realType} (M : UU0 -> UU0) & Monad M :=
 
 #[short(type=convexMonad)]
 HB.structure Definition MonadConvex {R : realType} :=
-  {M of Monad_isMonadConvex R M}.
+  {M of Monad_isMonadConvex R M &}.
 
+(* XX Non forgetful inheritance *)
 HB.instance Definition _ {R : realType} (M : convexMonad R) (T : UU0) :=
   @convexMonad_pointwise_ConvexSpace R M T.
 
@@ -1523,7 +1785,7 @@ HB.structure Definition MonadProbDr {R : realType} :=
    needed to satisfy HB in counterexample_altconvexdr.v *)
 #[short(type=altCIConvex)]
 HB.structure Definition MonadAltCIConvex {R : realType} :=
-  { M of isMonadAltCI M & Monad_isMonadConvex R M }.
+  { M of MonadAltCI M & Monad_isMonadConvex R M }.
 
 HB.mixin Record isMonadAltProb {R : realType} (M : UU0 -> UU0)
     & MonadAltCI M & MonadProb R M :=
@@ -1581,5 +1843,4 @@ HB.mixin Record isMonadFailFresh (S : eqType) (M : UU0 -> UU0)
 
 #[short(type=failFreshMonad)]
 HB.structure Definition MonadFailFresh (S : eqType) :=
-  { M of isMonadFailFresh S M & isFunctor M & isMonad M & isMonadFresh S M &
-         isMonadFail M }.
+  { M of isMonadFailFresh S M & }.

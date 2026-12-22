@@ -19,18 +19,20 @@ Unset Printing Implicit Defensive.
 Local Open Scope monae_scope.
 
 Section comp.
-Variables (M N : monad).
-Definition ret_comp : FId ~~> M \o N := (@ret M) \h (@ret N).
-Lemma naturality_ret : naturality (FId \o FId) (M \o N) ret_comp.
+Variables (M N : applicative).
+Definition CRet : FId ~~> M \o N := (@ret M) \h (@ret N).
+Lemma naturality_CRet : naturality (FId \o FId) (M \o N) CRet.
 Proof. by move=> A B h; rewrite natural. Qed.
-HB.instance Definition _ := isNatural.Build
-  FId (M \o N) ret_comp naturality_ret.
+HB.instance Definition _ :=
+  isNatural.Build FId (M \o N) CRet naturality_CRet.
 End comp.
-Definition CRet (M N : monad) : FId ~> M \o N := ret_comp M N.
+Arguments CRet : clear implicits.
 
 Module Prod.
 Section prod.
-Variables M N(* NB: actually, premonad is enough for N*) : monad.
+Variable M : monad.
+Variable N : applicative.
+(* NB: actually, premonad is enough for N*)
 Variable prod : N \o (M \o N) ~~> M \o N.
 Arguments prod {_}.
 
@@ -38,7 +40,7 @@ Definition JOIN : (M \o N) \o (M \o N) ~~> M \o N := fun _ => Join \o M # prod.
 Arguments JOIN {_}.
 
 Definition prod1 := forall (A B : UU0) (f : A -> B), prod \o N # ((M \o N) # f) = (M \o N) # f \o prod.
-Definition prod2 := forall A, prod \o Ret = id :> (_ -> (M \o N) A).
+Definition prod2 := forall A, prod \o Ret = id :> ((M \o N) A -> (M \o N) A).
 Definition prod3 := forall A, prod \o N # CRet M N _ = Ret :> (_ -> (M \o N) A).
 Definition prod4 := forall A, prod \o N # JOIN = JOIN \o prod :> (_ -> (M \o N) A).
 Hypothesis Hprod1 : prod1.
@@ -48,14 +50,14 @@ Hypothesis Hprod4 : prod4.
 
 Lemma JOIN_naturality : naturality _ _ (@JOIN).
 Proof.
-move=> A B g; apply/esym; rewrite {1}/JOIN -[in LHS]up_compA.
+move=> A B g; apply/esym.
+rewrite {1}/JOIN.
 transitivity (
   Join \o (M # prod \o M # ((N \o (M \o N)) # g))).
   by [].
 rewrite -functor_o Hprod1.
 rewrite functor_o [LHS]up_compA /JOIN FCompE -(FCompE M M).
-rewrite -(natural join).
-by rewrite -up_compA.
+by rewrite -(natural join).
 Qed.
 
 HB.instance Definition _ := isNatural.Build
@@ -69,7 +71,7 @@ move=> A; rewrite /JOIN'.
 rewrite /=.
 rewrite /CRet.
 rewrite (up_compA JOIN).
-rewrite -(up_compA Join (M # prod) Ret) (natural ret).
+rewrite -(up_compA Join (M # prod) Ret) (natural ret _ _ prod).
 by rewrite [LHS]up_compA (up_compA Join) joinretM up_compidf Hprod2.
 Qed.
 
@@ -105,7 +107,9 @@ End Prod.
 
 Module Dorp.
 Section dorp.
-Variables M  (* actually, premonad is enough for M *) N : monad.
+Variable M : applicative.
+Variable N : monad.
+(* actually, premonad is enough for M *)
 Variable dorp : M \o (N \o M) ~~> M \o N.
 Arguments dorp {_}.
 
@@ -123,7 +127,10 @@ Hypothesis Hdorp4 : dorp4.
 
 Lemma join_naturality : naturality _ _ (@JOIN).
 Proof.
-move=> A B g; apply/esym; rewrite {1}/JOIN -up_compA Hdorp1.
+move=> A B g; apply/esym.
+rewrite {1}/JOIN.
+rewrite -(up_compA _ dorp).
+rewrite Hdorp1.
 rewrite [LHS]up_compA.
 rewrite (FCompE M N (N # g)).
 rewrite -(@functor_o M).
@@ -159,7 +166,7 @@ move=> A; rewrite {1 2}/JOIN'.
 rewrite FCompE.
 rewrite (@functor_o N).
 rewrite -[LHS]up_compA.
-rewrite functor_o.
+rewrite [X in dorp \o X]functor_o.
 rewrite (up_compA dorp).
 rewrite Hdorp1.
 rewrite -(up_compA _ dorp).
@@ -254,7 +261,7 @@ move=> A; rewrite /dorp /CRet.
 rewrite /=.
 rewrite (up_compA (Join \o M # swap)).
 rewrite -(up_compA Join (M # swap)).
-rewrite (natural ret).
+rewrite (natural ret _ _ swap).
 by rewrite (up_compA Join) joinretM up_compidf Hswap2.
 Qed.
 

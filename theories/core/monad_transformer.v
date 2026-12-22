@@ -645,8 +645,8 @@ Definition psi' (n : E ~~> M) : E \o M ~~> M := fun X => Join \o n (M X).
 Lemma natural_psi' (n : E ~> M) : naturality (E \o M) M (psi' n).
 Proof.
 move=> A B h; rewrite /psi'.
-rewrite -/(Join \o n (M A)) [LHS]up_compA natural.
-by rewrite -up_compA (natural n).
+rewrite  [LHS]up_compA (natural join)/= -[LHS]up_compA.
+by rewrite (natural n).
 Qed.
 
 HB.instance Definition _ (n : E ~> M) := isNatural.Build
